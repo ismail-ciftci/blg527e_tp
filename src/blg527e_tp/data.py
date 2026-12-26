@@ -8,7 +8,7 @@ def sine_function(x: np.ndarray) -> np.ndarray:
 
     Paper: eq. 13.
     """
-    raise NotImplementedError
+    return np.sin(0.2*np.pi*x)
 
 
 def generate_dataset(

@@ -4,6 +4,9 @@ from pathlib import Path
 
 import numpy as np
 
+from blg527e_tp.gp import fit_gp, predict_mean, predict_variance
+from blg527e_tp.data import sine_function
+
 # Stated in the paper, Section V.
 N_FOLDS = 2
 N_TRIALS = 500
@@ -59,7 +62,38 @@ def run_trial(n: int, sigma: float, seed: int, lower: np.ndarray, upper: np.ndar
 
     Paper: Section V. Book: eq. 4.105, p. 125 (refit on all the data); eq. 11.50, p. 381 (error).
     """
-    raise NotImplementedError
+    rng_gen = (np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(6))
+    x = next(rng_gen).uniform(0, 20, (2*n,))
+    y = sine_function(x) + next(rng_gen).normal(0, sigma, (2*n,))
+    x_grid = np.linspace(0, 20, 1000)
+    f_grid = sine_function(x_grid)
+
+    x_train, x_test = x[:n], x[n:]
+    y_train, y_test = y[:n], y[n:]
+
+    results = []
+    for objective in ("ML", "PCV"):
+        for estimator in ("MAP", "MMSE"):
+            theta = estimate_theta(x_train, y_train, objective, estimator, lower, upper, n_steps, next(rng_gen))
+            L, alpha = fit_gp(x_train, y_train, theta)
+            f_hat = predict_mean(x_train, alpha, x_grid, theta[0])
+            distance = np.mean((f_hat - f_grid)**2)
+            f_test = predict_mean(x_train, alpha, x_test, theta[0])
+            mse = np.mean((f_test-y_test)**2)
+            result = {
+                "n": n,
+                "sigma": sigma,
+                "seed": seed,
+                "objective": objective,
+                "estimator": estimator,
+                "lambda_hat": theta[0],
+                "sigma_hat": theta[1],
+                "distance": distance,
+                "mse": mse
+                }
+            results.append(result)
+
+    return results
 
 
 def run_sweep(
