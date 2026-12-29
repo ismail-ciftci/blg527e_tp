@@ -8,7 +8,7 @@ def sine_function(x: np.ndarray) -> np.ndarray:
 
     Paper: eq. 13.
     """
-    raise NotImplementedError
+    return np.sin(0.2 * np.pi * x)
 
 
 def generate_dataset(
@@ -21,7 +21,15 @@ def generate_dataset(
 
     Paper: Section V, eq. 13. Book: eq. 2.120, p. 59.
     """
-    raise NotImplementedError
+    x = rng.uniform(0, 20, 2 * n)
+    noise = sigma * rng.standard_normal(2 * n)
+    y = sine_function(x) + noise
+
+    # mix the pairs like the paper does, first half is train and second half is test
+    order = rng.permutation(2 * n)
+    x = x[order]
+    y = y[order]
+    return x[:n], y[:n], x[n:], y[n:]
 
 
 def function_distance(f_predicted: np.ndarray, f_true: np.ndarray) -> float:
@@ -32,4 +40,9 @@ def function_distance(f_predicted: np.ndarray, f_true: np.ndarray) -> float:
 
     Paper: Section V, D(f-hat, f), plotted in Figures 1 and 3.
     """
-    raise NotImplementedError
+    diff = (f_predicted - f_true) ** 2
+    h = 20/(len(diff)-1)
+
+    # area of one trapezoid = (left + right)/2*h
+    integral = np.sum((diff[:-1]+diff[1:])/2*h)
+    return integral/20
