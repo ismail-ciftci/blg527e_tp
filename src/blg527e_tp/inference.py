@@ -29,7 +29,29 @@ def simulated_annealing(
     show how a falling temperature concentrates a distribution on its mode.
     Notebook: simulated_annealing_2d_demo, which minimizes the negative log and rounds to integers.
     """
-    raise NotImplementedError
+    theta = np.array(start,dtype=float)
+    current = log_posterior(theta)
+    best_theta = theta
+    best = current
+    path = np.zeros((n_steps+1,2))
+    path[0] = theta
+    # T is multiplied by the same number every step, so it is t_end at the last step
+    T = t_start
+    cooling = (t_end/t_start) **(1/(n_steps- 1))
+
+    for i in range(n_steps):
+        new_theta = theta + step_widths * rng.standard_normal(2)
+        new = log_posterior(new_theta)
+        if new > current or rng.random() < np.exp((new - current)/T):
+            theta = new_theta
+            current = new
+        if current > best:
+            best_theta = theta
+            best = current
+        path[i + 1] = theta
+        T = T * cooling
+
+    return best_theta, path
 
 
 def metropolis_hastings(
@@ -51,8 +73,18 @@ def metropolis_hastings(
     why the normalizing constant is not needed.
     Notebook: mcmc_gmm_demo, for the effect of the step width.
     """
-    raise NotImplementedError
-
+    theta = np.array(start, dtype=float)
+    current = log_posterior(theta)
+    chain = np.zeros((n_steps, 2))
+    for i in range(n_steps):
+        new_theta = theta + step_widths * rng.standard_normal(2)
+        new = log_posterior(new_theta)
+        # same as u < p(new) / p(current)
+        if np.log(rng.random()) < new - current:
+            theta = new_theta
+            current = new
+        chain[i] = theta  # if rejected, old one again
+    return chain
 
 def grid_posterior(
     log_posterior: Callable[[np.ndarray], float], lambdas: np.ndarray, sigmas: np.ndarray
@@ -67,4 +99,20 @@ def grid_posterior(
     Not in the paper. Book: "Grid approximation", p. 152; log-sum-exp trick, p. 56.
     Watch for: the posterior is narrow in sigma at high SNR, so sigmas needs fine steps there.
     """
-    raise NotImplementedError
+    values = np.zeros((len(lambdas), len(sigmas)))
+    best = -np.inf
+    for i in range(len(lambdas)):
+        for j in range(len(sigmas)):
+            theta = np.array([lambdas[i], sigmas[j]])
+            values[i, j] = log_posterior(theta)
+            if values[i, j] > best:
+                best = values[i, j]
+                mode = theta
+
+    # without subtracting the max exp gives 0 everywhere
+    p = np.exp(values-best)
+    p = p/np.sum(p)
+    # sum over the other parameter, then take the weighted sum
+    mean_lambda = np.sum(np.sum(p, axis=1)*lambdas)
+    mean_sigma = np.sum(np.sum(p, axis=0)*sigmas)
+    return mode, np.array([mean_lambda, mean_sigma]), values
