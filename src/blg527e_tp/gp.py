@@ -105,4 +105,10 @@ def pcv_log_posterior(
     Paper: Section IV, eq. 8, 9 and 11. Book: eq. 11.5, p. 372 (the same Gaussian likelihood).
     Check with: the sum of scipy.stats.norm.logpdf over the held-out points.
     """
-    raise NotImplementedError
+    if np.any(theta < lower) or np.any(theta > upper):
+        return - np.inf
+    L, alpha = fit_gp(x_fit, y_fit, theta)
+    length_scale, sigma = theta.flatten().tolist()
+    f_held = predict_mean(x_fit, alpha, x_held, length_scale)
+    ssr = np.sum((f_held-y_held)**2)
+    return (-ssr / (2 * sigma**2 )) - x_held.size * np.log(2 * np.pi * sigma**2) / 2
