@@ -17,17 +17,12 @@ def simulated_annealing(
     t_end: float,
     rng: np.random.Generator,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Search for the maximum of log_posterior; this gives the MAP estimate.
+    """Estimate the MAP mode of log_posterior(theta) -> float.
 
-    At each step, add Gaussian noise with standard deviations step_widths to theta. Accept the new
-    point if it is higher, otherwise with probability exp(change / T). T falls geometrically from
-    t_start to t_end.
+    start and step_widths have shape (2,); t_start > t_end > 0. Returns (best_theta, path), where
+    best_theta has shape (2,) (highest visited, not last) and path has shape (n_steps + 1, 2).
 
-    Returns the highest point visited (not the last one), and the path, shape (n_steps + 1, 2).
-
-    Paper: Section V, for eq. 6 and 11. Book: no algorithm; eq. 2.95, p. 55, and Figure 2.12, p. 54,
-    show how a falling temperature concentrates a distribution on its mode.
-    Notebook: simulated_annealing_2d_demo, which minimizes the negative log and rounds to integers.
+    See docs/algorithms.md#simulated-annealing-for-map.
     """
     theta = np.array(start,dtype=float)
     current = log_posterior(theta)
@@ -61,17 +56,12 @@ def metropolis_hastings(
     n_steps: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Draw samples from the posterior; their mean after burn-in is the MMSE estimate.
+    """Draw a Metropolis-Hastings chain from log_posterior(theta) -> float.
 
-    At each step, add Gaussian noise with standard deviations step_widths to theta. Accept the new
-    point with probability min(1, exp(new - current)), compared in logs because densities underflow.
-    When a point is rejected, store the current one again.
+    start and step_widths have shape (2,). Returns the full chain of shape (n_steps, 2), burn-in
+    included.
 
-    Returns the whole chain, burn-in included, shape (n_steps, 2).
-
-    Paper: Section V, for eq. 7 and 12. Book: no algorithm; "MCMC approximation", p. 153 to 154, says
-    why the normalizing constant is not needed.
-    Notebook: mcmc_gmm_demo, for the effect of the step width.
+    See docs/algorithms.md#random-walk-metropolis-hastings-for-mmse.
     """
     theta = np.array(start, dtype=float)
     current = log_posterior(theta)
@@ -89,15 +79,12 @@ def metropolis_hastings(
 def grid_posterior(
     log_posterior: Callable[[np.ndarray], float], lambdas: np.ndarray, sigmas: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Mode and mean by evaluating log_posterior on a grid: the reference for the two methods above.
+    """Evaluate log_posterior(theta) -> float on evenly spaced 1D grids lambdas and sigmas.
 
-    lambdas and sigmas are evenly spaced. The mode is the highest grid point. The mean weights each
-    point by exp(value); subtract the largest value first, or the exponentials underflow.
+    Returns (mode, mean, values), where mode and mean have shape (2,) and values has shape
+    (len(lambdas), len(sigmas)).
 
-    Returns the mode, the mean, and the values, shape (len(lambdas), len(sigmas)).
-
-    Not in the paper. Book: "Grid approximation", p. 152; log-sum-exp trick, p. 56.
-    Watch for: the posterior is narrow in sigma at high SNR, so sigmas needs fine steps there.
+    See docs/algorithms.md#grid-posterior-reference.
     """
     values = np.zeros((len(lambdas), len(sigmas)))
     best = -np.inf

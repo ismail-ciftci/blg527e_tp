@@ -8,15 +8,12 @@ from matplotlib.axes import Axes
 
 
 def plot_metric(ax: Axes, results_dir: Path, metric: str, against: str, average: str) -> None:
-    """Draw one of the paper's four figures from the CSV files of a sweep: log-log, one line per method.
+    """Plot log-log error curves from sweep CSV files in results_dir onto ax, one line per method.
 
-    metric is "distance" (Figures 1 and 3) or "mse" (Figures 2 and 4). against is "snr", which is
-    0.5 / sigma^2, or "n". average is "mean", as in the paper, or "median": a few bad fits can set the
-    mean at high SNR. Show the standard error with the mean.
+    metric is "distance" or "mse"; against is "snr" or "n"; average is "mean" (with standard error
+    bars) or "median". Raises ValueError on invalid names or when no CSV files are found.
 
-    The paper's own values are in evidence/prior_bounds/figure_values.csv.
-
-    Paper: Figures 1 to 4. Book: eq. 3.64, p. 90 (SNR); standard error, p. 126.
+    See docs/algorithms.md#trial-protocol-and-evaluation-metrics.
     """
     if metric not in ("distance", "mse"):
         raise ValueError(f"unknown metric: {metric}")
@@ -83,9 +80,12 @@ def plot_metric(ax: Axes, results_dir: Path, metric: str, against: str, average:
 def plot_log_posterior(
     ax: Axes, lambdas: np.ndarray, sigmas: np.ndarray, values: np.ndarray, path: np.ndarray | None
 ) -> None:
-    """Contours of the values from grid_posterior, with an annealing path or a chain on top if given.
+    """Plot filled contours of values (len(lambdas), len(sigmas)) from grid_posterior onto ax.
 
-    Book: Figure 17.9(a), p. 580. Notebook: gpr_demo_marglik.
+    Overlays path (k, 2) with start and end markers when path is not None.
+
+    See docs/algorithms.md#marginal-likelihood-posterior and
+    docs/algorithms.md#trial-protocol-and-evaluation-metrics.
     """
     # values has shape (len(lambdas), len(sigmas)); contour expects (len(sigmas), len(lambdas))
     z = np.array(values, dtype=float).T
@@ -100,9 +100,10 @@ def plot_log_posterior(
         ax.contourf(lambdas, sigmas, z)
 
     if path is not None:
-        ax.plot(path[:, 0], path[:, 1], label="path")
-        ax.scatter(path[0, 0], path[0, 1], label="start")
-        ax.scatter(path[-1, 0], path[-1, 1], label="end")
+        # alpha keeps overlapping steps from hiding the peak; zorder puts markers above the path
+        ax.plot(path[:, 0], path[:, 1], alpha=0.5, label="path")
+        ax.scatter(path[0, 0], path[0, 1], zorder=3, label="start")
+        ax.scatter(path[-1, 0], path[-1, 1], zorder=3, label="end")
         ax.legend()
 
     ax.set_xlabel("lambda")
@@ -118,15 +119,19 @@ def plot_gp_fit(
     variance: np.ndarray,
     f_true: np.ndarray,
 ) -> None:
-    """Training points, posterior mean with a band of two standard deviations, and the true function.
+    """Plot training points, true function, posterior mean, and +/- 2 std band onto ax.
 
-    Book: Figure 17.8, p. 578. Notebook: gpr_demo_change_hparams.
+    (x_train, y_train) have shape (n,); x_new, mean, variance, and f_true have shape (m,).
+
+    See docs/algorithms.md#gaussian-process-regression and
+    docs/algorithms.md#trial-protocol-and-evaluation-metrics.
     """
     std = np.sqrt(np.maximum(variance, 0.0))
+    # alpha keeps the band from hiding the curves; zorder puts training points above the lines
     ax.fill_between(x_new, mean - 2 * std, mean + 2 * std, alpha=0.25, label="mean +/- 2 std")
     ax.plot(x_new, f_true, label="true function")
     ax.plot(x_new, mean, label="posterior mean")
-    ax.scatter(x_train, y_train, label="training data")
+    ax.scatter(x_train, y_train, zorder=3, label="training data")
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     ax.legend()

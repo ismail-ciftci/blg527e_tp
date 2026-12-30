@@ -1,18 +1,18 @@
 """GP regression with an RBF kernel, and the two log posteriors of theta that the paper compares.
 
 theta = [lambda, sigma]: the kernel length scale and the noise standard deviation (not the variance).
-Book pages are the printed ones; the page in book1.pdf is 30 higher.
+See docs/algorithms.md for equations and source citations.
 """
 
 import numpy as np
 
 
 def rbf_kernel(x_a: np.ndarray, x_b: np.ndarray, length_scale: float) -> np.ndarray:
-    """Covariance exp(-(a - b)^2 / (2 lambda^2)) for every pair of points; shape (n, m).
+    """Pairwise RBF covariance matrix for 1D arrays x_a (n,) and x_b (m,); returns shape (n, m).
 
-    x_a and x_b have shapes (n,) and (m,). The signal variance is 1, and the noise is not added here.
+    Unit signal variance; observation noise is not included.
 
-    Paper: eq. 2. Book: eq. 17.3, p. 568.
+    See docs/algorithms.md#gaussian-process-regression.
     """
     return np.exp(-((x_a[:, np.newaxis] - x_b[np.newaxis, :])**2)/(2*length_scale**2))
 
@@ -26,12 +26,11 @@ def _forward_substitution(A: np.ndarray, b: np.ndarray) -> np.ndarray:
     return x
 
 def fit_gp(x: np.ndarray, y: np.ndarray, theta: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return L and alpha, where L L^T = K + sigma^2 I and alpha = (K + sigma^2 I)^-1 y.
+    """Fit a GP to 1D training arrays x and y (n,) at theta = [lambda, sigma] (2,).
 
-    Get L from a Cholesky decomposition and alpha from two triangular solves; do not invert the matrix.
-    sigma is a standard deviation, so square it.
+    sigma is a standard deviation. Returns (L, alpha), where L has shape (n, n) and alpha has shape (n,).
 
-    Paper: Section II. Book: "Numerical issues", p. 577 to 578; triangular solves, p. 267.
+    See docs/algorithms.md#gaussian-process-regression.
     """
     length_scale, sigma = theta.flatten().tolist()
     K = rbf_kernel(x, x, length_scale)
@@ -42,20 +41,22 @@ def fit_gp(x: np.ndarray, y: np.ndarray, theta: np.ndarray) -> tuple[np.ndarray,
 
 
 def predict_mean(x_train: np.ndarray, alpha: np.ndarray, x_new: np.ndarray, length_scale: float) -> np.ndarray:
-    """Posterior mean k_*^T alpha at new inputs; shape (m,). The paper calls this f-hat.
+    """GP posterior mean at 1D inputs x_new (m,) using training inputs x_train (n,) and alpha (n,).
 
-    Paper: mu_GP in Section II. Book: eq. 17.38, p. 576; eq. 17.47, p. 578.
+    Returns shape (m,).
+
+    See docs/algorithms.md#gaussian-process-regression.
     """
     return rbf_kernel(x_train, x_new, length_scale).T @ alpha
 
 
 
 def predict_variance(x_train: np.ndarray, L: np.ndarray, x_new: np.ndarray, length_scale: float) -> np.ndarray:
-    """Posterior variance of the noise-free function, 1 - v^T v with v = L^-1 k_*; shape (m,).
+    """Noise-free GP posterior variance at 1D inputs x_new (m,) using x_train (n,) and Cholesky L (n, n).
 
-    Used only for uncertainty bands in plots.
+    Returns shape (m,).
 
-    Paper: sigma^2_GP in Section II. Book: eq. 17.37, p. 576; eq. 17.48, p. 578.
+    See docs/algorithms.md#gaussian-process-regression.
     """
     v = _forward_substitution(L, rbf_kernel(x_train, x_new, length_scale))
     return 1 - np.sum(v**2, axis=0)
@@ -64,17 +65,11 @@ def predict_variance(x_train: np.ndarray, L: np.ndarray, x_new: np.ndarray, leng
 def ml_log_posterior(
     theta: np.ndarray, x: np.ndarray, y: np.ndarray, lower: np.ndarray, upper: np.ndarray
 ) -> float:
-    """Log posterior of theta from the marginal likelihood, up to a constant.
+    """Log marginal likelihood posterior of theta = [lambda, sigma] on x, y (n,), up to a constant.
 
-    Return minus infinity if theta is outside the box [lower, upper], before fitting anything. Inside
-    it the prior is flat, so the value is the log marginal likelihood:
+    theta, lower, and upper have shape (2,). Returns -inf outside [lower, upper] without fitting.
 
-        -1/2 y^T alpha - sum(log L_nn) - n/2 log(2 pi)
-
-    The paper's eq. 3 lacks the factor one half; use the form above.
-
-    Paper: eq. 3 to 5. Book: eq. 17.49, p. 578; eq. 17.52, p. 579.
-    Check with: scipy.stats.multivariate_normal.logpdf, and the surface in gpr_demo_marglik.
+    See docs/algorithms.md#marginal-likelihood-posterior.
     """
     if np.any(theta < lower) or np.any(theta > upper):
         return - np.inf
@@ -91,19 +86,12 @@ def pcv_log_posterior(
     lower: np.ndarray,
     upper: np.ndarray,
 ) -> float:
-    """Log posterior of theta from probabilistic cross-validation, for one fold, up to a constant.
+    """Single-fold PCV log posterior of theta = [lambda, sigma], up to a constant.
 
-    Return minus infinity if theta is outside the box [lower, upper], before fitting anything.
-    Otherwise fit the GP on (x_fit, y_fit), predict the mean at the m points x_held, and with S the
-    sum of squared residuals return
+    (x_fit, y_fit) and (x_held, y_held) are 1D arrays; theta, lower, and upper have shape (2,).
+    Returns -inf outside [lower, upper] without fitting.
 
-        -S / (2 sigma^2) - m/2 log(2 pi sigma^2)
-
-    The paper's eq. 8 prints a wrong sigma term; use the form above. sigma acts twice, in the GP fit
-    and in this formula. The GP predictive variance is not used.
-
-    Paper: Section IV, eq. 8, 9 and 11. Book: eq. 11.5, p. 372 (the same Gaussian likelihood).
-    Check with: the sum of scipy.stats.norm.logpdf over the held-out points.
+    See docs/algorithms.md#probabilistic-cross-validation-posterior.
     """
     if np.any(theta < lower) or np.any(theta > upper):
         return - np.inf

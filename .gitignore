@@ -8,5 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
 .ruff_cache
 .mypy_cache
+.pytest_cache
+
+# Reference books (local copies)
+book1.pdf
+book2.pdf

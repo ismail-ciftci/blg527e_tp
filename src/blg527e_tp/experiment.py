@@ -26,7 +26,7 @@ LOWER = np.array([2.0, 0.002])
 UPPER = np.array([12.0, 5.0])
 
 # The start, step widths, temperatures and burn-in are not in the paper. Add them here once the
-# inference_checks notebook has settled them. ML and PCV use the same values.
+# 02_missing_parameters notebook has settled them. ML and PCV use the same values.
 
 START = np.array([5.0, 0.5])       # inside [LOWER, UPPER] so log_posterior(START) != -inf
 STEP_WIDTHS = np.array([0.5, 0.1]) # separate scales for lambda ([2, 12]) and sigma ([0.002, 5])
@@ -40,7 +40,7 @@ def _run_estimator(estimator, log_posterior, n_steps, rng):
         return best_theta
     elif estimator == "MMSE":
         chain = metropolis_hastings(log_posterior, START, STEP_WIDTHS, n_steps, rng)
-        return np.mean(chain[BURN_IN_FRACTION:], axis=0)
+        return np.mean(chain[int(BURN_IN_FRACTION * n_steps):], axis=0)
 
 
 def estimate_theta(
@@ -53,17 +53,13 @@ def estimate_theta(
     n_steps: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Estimate theta from the training data with one of the four methods; shape (2,).
+    """Estimate theta = [lambda, sigma] (shape (2,)) from training arrays x and y (n,).
 
-    objective is "ML" or "PCV". estimator is "MAP" (simulated annealing) or "MMSE" (mean of the
-    Metropolis-Hastings samples after burn-in). Raise ValueError for any other name.
+    objective must be "ML" or "PCV"; estimator must be "MAP" or "MMSE" (raises ValueError otherwise).
+    lower and upper have shape (2,).
 
-    ML: one estimate from ml_log_posterior on all the data.
-    PCV: split the points at random into N_FOLDS folds. For each fold, fit on it and score all the
-    other points with pcv_log_posterior, and estimate theta. Return the average over the folds.
-
-    Paper: Section III for ML; Section IV, steps 1 to 3 and eq. 10, for PCV.
-    Book: eq. 4.106, p. 126, for contrast: standard cross-validation averages the errors, not theta.
+    See docs/algorithms.md#marginal-likelihood-posterior and
+    docs/algorithms.md#probabilistic-cross-validation-posterior.
     """
     if objective == "ML":
         return _run_estimator(estimator, lambda theta: ml_log_posterior(theta, x, y, lower, upper), n_steps, rng)
@@ -75,22 +71,16 @@ def estimate_theta(
             estimate_sum += _run_estimator(estimator, lambda theta: pcv_log_posterior(theta, x[start:end], y[start:end], np.concatenate([x[:start], x[end:]]), np.concatenate([y[:start], y[end:]]), lower, upper), n_steps, rng)
         return estimate_sum/N_FOLDS
     else:
-        raise NotImplementedError
+        raise ValueError
 
 
 def run_trial(n: int, sigma: float, seed: int, lower: np.ndarray, upper: np.ndarray, n_steps: int) -> list[dict]:
-    """Apply the four methods to one dataset and return one row per method.
+    """Run all four (objective, estimator) methods on one seeded dataset of size n and noise sigma.
 
-    1. Generate the dataset.
-    2. Estimate theta with each method, from the training data only.
-    3. Fit the GP on the whole training set with that theta.
-    4. Compute the distance to the true function, and the mean squared error on the test outputs.
+    lower and upper have shape (2,). Returns 4 dicts, each with keys: n, sigma, seed, objective,
+    estimator, lambda_hat, sigma_hat, distance, mse.
 
-    Row: n, sigma, seed, objective, estimator, lambda_hat, sigma_hat, distance, mse.
-    Give the dataset and each method its own generator (numpy.random.SeedSequence.spawn), so that a
-    change in one method leaves the others alone.
-
-    Paper: Section V. Book: eq. 4.105, p. 125 (refit on all the data); eq. 11.50, p. 381 (error).
+    See docs/algorithms.md#trial-protocol-and-evaluation-metrics.
     """
     rng_gen = (np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(6))
     x = next(rng_gen).uniform(0, 20, (2*n,))
@@ -185,15 +175,13 @@ def run_sweep(
     out_dir: Path,
     n_workers: int,
 ) -> None:
-    """Run n_trials trials for each (n, sigma) case and write one CSV file per case.
+    """Run n_trials trials for each (n, sigma) case and write one CSV per case in out_dir.
 
-    Write a file only when all its trials are done, and skip cases whose file exists, so that an
-    interrupted sweep can be restarted. Add the bounds, n_steps and the git commit to every row. Use a
-    new folder whenever a setting or the code changes. An error in a trial stops the sweep.
+    Skips cases whose CSV already exists (atomic writes for safe restarts), appends bounds, n_steps,
+    and git_commit to every row, limits workers to one BLAS thread, and raises ValueError for
+    non-positive n_trials or n_workers. Any trial error stops the sweep.
 
-    Watch for: limit each worker to one linear algebra thread, or the workers compete.
-
-    Paper: Section V, 500 runs per setting.
+    See docs/algorithms.md#trial-protocol-and-evaluation-metrics.
     """
     if n_trials <= 0:
         raise ValueError(f"n_trials must be positive, got {n_trials}")

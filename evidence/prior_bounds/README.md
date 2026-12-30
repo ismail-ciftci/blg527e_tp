@@ -1,6 +1,6 @@
 # Prior bounds behind the paper's figures
 
-The paper does not give the bounds of its uniform prior. These scripts infer them from the plotted errors; the conclusion is in the [notes](../../docs/paper_and_book_notes.md#prior-bounds).
+The paper does not give the bounds of its uniform prior. These scripts infer them from the plotted errors; the conclusion is in [docs/algorithms.md](../../docs/algorithms.md#prior-bounds).
 
 | Script | Does |
 |---|---|
