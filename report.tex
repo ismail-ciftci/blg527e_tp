@@ -71,7 +71,6 @@ To address this limitation, Martino \textit{et al.}~\cite{martino2017} proposed 
 This project aims to reproduce the proposed PCV approach and compare it with ML-based estimation using Maximum a Posteriori (MAP) and Minimum Mean Square Error (MMSE) estimators. The methods are evaluated through synthetic regression experiments under different noise levels and dataset sizes, following the experimental setup of the original paper.
 
 
-
 % =================================================
 % 2. METHODOLOGY
 % =================================================
@@ -79,29 +78,86 @@ This project aims to reproduce the proposed PCV approach and compare it with ML-
 
 \subsection{Gaussian Process Regression}
 
-% GP model, observation model, and RBF kernel
+Gaussian Process Regression (GPR) models an unknown function by learning relationships between observed data points. The observation model is defined as
 
-\subsection{Marginal Likelihood Estimation}
+\begin{equation}
+y_i = f(x_i) + \epsilon_i, \qquad
+\epsilon_i \sim \mathcal{N}(0,\sigma^2),
+\end{equation}
+where $f(x)$ is the underlying function and $\epsilon_i$ represents Gaussian noise. An RBF (Radial Basis Function) kernel is used to determine
+how strongly observations influence each other's predictions
+based on the distance between their input values:
+\begin{equation}
+k(x_i,x_j) =
+\exp\left(-\frac{(x_i-x_j)^2}{2\lambda^2}\right),
+\end{equation}
+where $\lambda$ controls the smoothness of the predicted function. Together, $\lambda$ and $\sigma$ form the hyperparameter vector $\theta=[\lambda,\sigma]$.
 
-% ML objective function
-% MAP and MMSE estimators
+For numerical stability, the covariance matrix is factorized using Cholesky decomposition, avoiding direct matrix inversion. The GP prediction is then obtained from the posterior mean.
 
-\subsection{Probabilistic Cross-Validation}
 
-% PCV formulation
-% K-fold procedure
+\subsection{Hyperparameter Estimation}
 
-\subsection{Hyperparameter Optimization}
+Two approaches are implemented for GP hyperparameter estimation: Marginal Likelihood (ML), which serves as the baseline, and Probabilistic Cross-Validation (PCV), the method proposed by Martino \textit{et al.}~\cite{martino2017}.
 
-% Simulated Annealing for MAP
-% Metropolis-Hastings for MMSE
+\textbf{Marginal Likelihood (ML):} ML selects hyperparameters by maximizing the probability of the observed training data under the GP model. Its log-likelihood is calculated as
+\begin{equation}
+\log p(y|X,\theta) =
+-\frac{1}{2}y^T\alpha
+-\sum_{i=1}^{N}\log L_{ii}
+-\frac{N}{2}\log(2\pi),
+\end{equation}
+where $LL^T=K+\sigma^2I$ and
+$\alpha=(K+\sigma^2I)^{-1}y$.
+
+-- our implementation on ML can be added here. --
+
+\textbf{Probabilistic Cross-Validation (PCV):} PCV evaluates hyperparameters based on their ability to predict observations excluded from GP training. The training data are divided into $K$ folds. At each iteration, one fold is used to train the GP, while the remaining folds are used for prediction. The prediction errors are evaluated using a Gaussian likelihood:
+\begin{equation}
+\log p_{\mathrm{PCV}}(\theta) =
+-\frac{1}{2\sigma^2}
+\sum_{j=1}^{m}(\hat{y}_j-y_j)^2
+-\frac{m}{2}\log(2\pi\sigma^2),
+\end{equation}
+where $m$ is the number of evaluated observations, and $\hat{y}_j$ and $y_j$ are the predicted and actual values, respectively. The final hyperparameter estimates are obtained by averaging the estimates from all folds.
+
+-- our implementation on PCV can be added here. --
+
+\subsection{MAP and MMSE Estimation}
+
+For both ML and PCV, two estimators are considered: Maximum a Posteriori (MAP) and Minimum Mean Square Error (MMSE). MAP selects the hyperparameter values with the highest posterior probability, while MMSE calculates their posterior mean. These estimators are obtained using two different optimization algorithms.
+
+\textbf{Simulated Annealing (SA) for MAP:}
+Following the optimization procedure described in \cite{murphy2022intro,murphy2023advanced}, SA searches for the hyperparameter values that maximize the log-posterior. Starting from an initial point, the algorithm generates new candidates using Gaussian random perturbations. Candidates with higher posterior values are accepted, while worse candidates may also be accepted with probability
+\begin{equation}
+P_{\mathrm{accept}} =
+\exp\left(\frac{\ell'-\ell}{T}\right),
+\end{equation}
+where $\ell$ and $\ell'$ are the current and proposed log-posterior values, respectively, and $T$ is the temperature. The temperature gradually decreases, reducing the probability of accepting worse candidates. The best hyperparameter values encountered during the search are returned as the MAP estimate.
+
+\textbf{Metropolis-Hastings (MH) for MMSE:}
+Following the Markov Chain Monte Carlo (MCMC) approximation sampling procedure in \cite{murphy2022intro,murphy2023advanced}, MH generates samples from the posterior distribution using Gaussian random-walk proposals. Each proposed candidate is accepted with probability
+\begin{equation}
+P_{\mathrm{accept}} =
+\min\left(1,\exp(\ell'-\ell)\right).
+\end{equation}
+Rejected proposals retain the previous state of the chain. After discarding the initial burn-in samples, the MMSE estimate is calculated as the average of the remaining samples:
+\begin{equation}
+\hat{\theta}_{\mathrm{MMSE}} =
+\frac{1}{M-B}\sum_{t=B+1}^{M}\theta^{(t)},
+\end{equation}
+where $M$ is the total number of samples and $B$ is
+the burn-in period.
+
+Consequently, four combinations are evaluated: ML-MAP, ML-MMSE, PCV-MAP, and PCV-MMSE.
+
 
 \subsection{Experimental Data Generation}
-
-% Synthetic dataset generation
-% Training/test splitting
-% Experimental configurations
-
+Synthetic observations are generated from the function
+\begin{equation}
+f(x)=\sin(0.2\pi x),
+\end{equation}
+with additive Gaussian noise. For each experiment, $2N$ input points are sampled uniformly from $[0,20]$, randomly shuffled, and divided equally into training and test sets. The training data are used for hyperparameter estimation, while the test data are reserved for evaluating predictive performance.
 
 % =================================================
 % 3. RESULTS
@@ -153,6 +209,13 @@ Gaussian Process Regression,''
 in \textit{Proc. 25th European Signal Processing
 Conference (EUSIPCO)}, 2017, pp. 823--827.
 
+\bibitem{murphy2022intro}
+K. P. Murphy, \textit{Probabilistic Machine Learning:
+An Introduction}. Cambridge, MA, USA: MIT Press, 2022.
+
+\bibitem{murphy2023advanced}
+K. P. Murphy, \textit{Probabilistic Machine Learning:
+Advanced Topics}. Cambridge, MA, USA: MIT Press, 2023.
 \end{thebibliography}
 
 \end{document}
