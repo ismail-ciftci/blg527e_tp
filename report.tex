@@ -1,0 +1,158 @@
+
+\documentclass[conference]{IEEEtran}
+
+% ------------------------------------------------
+% Packages
+% ------------------------------------------------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{float}
+\usepackage{xcolor}
+
+% ------------------------------------------------
+% Title and Authors
+% ------------------------------------------------
+\title{Reproduction of Probabilistic Cross-Validation
+Estimators for Gaussian Process Regression}
+
+\author{
+\IEEEauthorblockN{
+    İsmail Çiftçi,
+    Deniz Aydın,
+    Ammar Abdurrauf
+}
+\IEEEauthorblockA{
+    Department of Computer Engineering\\
+    Istanbul Technical University\\
+    email1@itu.edu.tr, email2@itu.edu.tr, abdurrauf25@itu.edu.tr
+}
+}
+
+% ------------------------------------------------
+% Document
+% ------------------------------------------------
+\begin{document}
+
+\maketitle
+
+% ------------------------------------------------
+% Abstract
+% ------------------------------------------------
+\begin{abstract}
+This project reproduces the probabilistic cross-validation
+(PCV) approach proposed for hyperparameter estimation in
+Gaussian Process (GP) regression. The implementation
+investigates the performance of marginal likelihood (ML)
+and probabilistic cross-validation using Maximum a
+Posteriori (MAP) and Minimum Mean Square Error (MMSE)
+estimators. Experimental results are compared with those
+reported in the original paper under different noise levels
+and dataset sizes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Gaussian Processes, Probabilistic Cross-Validation,
+Marginal Likelihood, MAP, MMSE, Hyperparameter Estimation.
+\end{IEEEkeywords}
+
+% =================================================
+% 1. INTRODUCTION
+% =================================================
+
+\section{Introduction}
+
+Gaussian Process Regression (GPR) is a probabilistic machine learning method for regression that models an unknown function from observed data. Its predictive performance depends on the selection of hyperparameters, particularly the kernel length scale $\lambda$ and observation noise standard deviation $\sigma$. A common approach is Marginal Likelihood (ML), which estimates these hyperparameters by maximizing the probability of the observed training data. However, when the assumed Gaussian Process model does not accurately represent the underlying data, this approach may not yield the best predictive performance.
+
+To address this limitation, Martino \textit{et al.}~\cite{martino2017} proposed Probabilistic Cross-Validation (PCV), which estimates hyperparameters by evaluating the model's predictions on data excluded from the training process. Unlike conventional ML, PCV directly considers predictive performance when selecting hyperparameters.
+
+This project aims to reproduce the proposed PCV approach and compare it with ML-based estimation using Maximum a Posteriori (MAP) and Minimum Mean Square Error (MMSE) estimators. The methods are evaluated through synthetic regression experiments under different noise levels and dataset sizes, following the experimental setup of the original paper.
+
+
+
+% =================================================
+% 2. METHODOLOGY
+% =================================================
+\section{Methodology}
+
+\subsection{Gaussian Process Regression}
+
+% GP model, observation model, and RBF kernel
+
+\subsection{Marginal Likelihood Estimation}
+
+% ML objective function
+% MAP and MMSE estimators
+
+\subsection{Probabilistic Cross-Validation}
+
+% PCV formulation
+% K-fold procedure
+
+\subsection{Hyperparameter Optimization}
+
+% Simulated Annealing for MAP
+% Metropolis-Hastings for MMSE
+
+\subsection{Experimental Data Generation}
+
+% Synthetic dataset generation
+% Training/test splitting
+% Experimental configurations
+
+
+% =================================================
+% 3. RESULTS
+% =================================================
+\section{Results}
+
+\subsection{Experimental Setup}
+
+% SNR configurations and dataset sizes
+% Number of independent trials
+% Evaluation metrics
+
+\subsection{Performance Comparison}
+
+% Comparison of ML-MAP, ML-MMSE,
+% PCV-MAP, and PCV-MMSE
+
+% Include experimental figures and tables
+
+\subsection{Comparison with the Original Paper}
+
+% Compare reproduced results with the original
+% paper's Figures 1-4
+
+
+% =================================================
+% 4. DISCUSSION
+% =================================================
+\section{Discussion}
+
+% Challenges encountered during implementation
+
+% Deviations from the original paper
+
+% Mathematical corrections and implementation decisions
+
+% Limitations and observations
+
+
+% =================================================
+% REFERENCES
+% =================================================
+\begin{thebibliography}{1}
+
+\bibitem{martino2017}
+L. Martino, V. Laparra, and G. Camps-Valls,
+``Probabilistic Cross-Validation Estimators for
+Gaussian Process Regression,''
+in \textit{Proc. 25th European Signal Processing
+Conference (EUSIPCO)}, 2017, pp. 823--827.
+
+\end{thebibliography}
+
+\end{document}
