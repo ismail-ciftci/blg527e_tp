@@ -6,7 +6,7 @@ Sources referenced below:
 - **Book 1:** Murphy, "Probabilistic Machine Learning: An Introduction", online version of April 18, 2025 (`book1.pdf`; PDF page = printed page + 30).
 - **Book 2:** Murphy, "Probabilistic Machine Learning: Advanced Topics", online version of December 10, 2025 (`book2.pdf`; PDF page = printed page + 34).
 
-Throughout, $\theta = [\lambda, \sigma]$ denotes the RBF length scale $\lambda$ and the observation noise standard deviation $\sigma$ (never the variance). Prior bounds are a flat box $[\text{lower}, \text{upper}]$ on $(\lambda, \sigma)$.
+Throughout, $\theta = [\lambda, \sigma]$ denotes the RBF length scale $\lambda$ and the observation noise standard deviation $\sigma$. Prior bounds are a flat box $[\text{lower}, \text{upper}]$ on $(\lambda, \sigma)$.
 
 ---
 
@@ -22,7 +22,7 @@ $$f(x) = \sin(0.2 \pi x), \qquad y_i = f(x_i) + \varepsilon_i, \qquad \varepsilo
 
 1. Draw $2N$ inputs $x_1, \dots, x_{2N} \sim \text{Uniform}(0, 20)$.
 2. Draw independent noise $\varepsilon_i \sim \mathcal{N}(0, \sigma^2)$ and set $y_i = \sin(0.2 \pi x_i) + \varepsilon_i$.
-3. Randomly permute the $2N$ pairs and split into $N$ training pairs $(x_{\text{train}}, y_{\text{train}})$ and $N$ noisy test pairs $(x_{\text{test}}, y_{\text{test}})$.
+3. Randomly permute the $2N$ pairs and split into $N$ training pairs $(x_{\text{train}}, y_{\text{train}})$ and $N$ test pairs $(x_{\text{test}}, y_{\text{test}})$.
 
 ---
 
